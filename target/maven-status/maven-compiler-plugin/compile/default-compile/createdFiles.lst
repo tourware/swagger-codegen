@@ -1,0 +1,4 @@
+com/tools/swagger/codegen/generators/typescript/TypeScriptClientCodegen.class
+com/tools/swagger/codegen/generators/typescript/AbstractTypeScriptModelCodegen.class
+com/tools/swagger/codegen/generators/typescript/TypeScriptServerCodegen.class
+com/tools/swagger/codegen/generators/typescript/TypeScriptCodegenSecurity.class

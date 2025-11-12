@@ -1,0 +1,2 @@
+com.tools.swagger.codegen.generators.typescript.TypeScriptServerCodegen
+com.tools.swagger.codegen.generators.typescript.TypeScriptClientCodegen

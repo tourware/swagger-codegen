@@ -1,0 +1,13 @@
+import { RawAxiosResponseHeaders, AxiosResponseHeaders } from "axios";
+{{#models}}
+{{#model}}
+export * from './{{{ classFilename }}}';
+{{/model}}
+{{/models}}
+
+export interface ResponseWithHttpInfo<T> {
+  status: number;
+  body: any;
+  json: T;
+  headers: RawAxiosResponseHeaders | AxiosResponseHeaders;
+};

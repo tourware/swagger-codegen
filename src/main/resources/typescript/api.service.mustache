@@ -1,0 +1,242 @@
+import axios, { Axios, AxiosRequestConfig } from "axios";
+import { Configuration } from "./configuration";
+{{#hasSigv4EnabledOperation}}
+import { signRequest } from "./sigv4";
+{{/hasSigv4EnabledOperation}}
+{{#imports}}
+import { {{classname}} } from "../{{filename}}";
+{{/imports}}
+{{#withInterfaces}}
+import { {{classname}}Interface } from "./{{classFilename}}Interface";
+{{/withInterfaces}}
+import { ResponseWithHttpInfo } from "../model/models";
+import { Stream } from "node:stream";
+import { Buffer } from "node:buffer";
+
+// @ts-ignore
+const COLLECTION_FORMATS = {
+  'csv': ',',
+  'tsv': '   ',
+  'ssv': ' ',
+  'pipes': '|'
+}
+{{#operations}}
+
+{{#withInterfaces}}
+export class {{classname}} implements {{classname}}Interface {
+{{/withInterfaces}}
+{{^withInterfaces}}
+export class {{classname}} {
+{{/withInterfaces}}
+
+  basePath = "{{{basePath}}}";
+  configuration: Configuration | undefined;
+  signingBasePath: string | undefined;
+  axiosClient: Axios;
+
+  constructor(configuration?: Configuration) {
+    this.axiosClient = axios.create();
+    if (configuration) {
+      this.configuration = configuration;
+      this.basePath = configuration.basePath || this.basePath;
+      this.signingBasePath = configuration.signingBasePath || this.basePath;
+      configuration.interceptors?.request?.forEach((interceptor) => {
+        this.axiosClient.interceptors.request.use(interceptor.onFulfilled, interceptor.onRejected);
+      });
+      configuration.interceptors?.response?.forEach((interceptor) => {
+        this.axiosClient.interceptors.response.use(interceptor.onFulfilled, interceptor.onRejected);
+      });
+    }
+  }
+
+{{#operation}}
+{{#contents}}
+
+  public async {{nickname}}({{#parameters}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}{{#hasMore}}, {{/hasMore}}{{/parameters}}): Promise<{{#returnType}}{{{returnType}}}{{#isResponseTypeFile}}|undefined{{/isResponseTypeFile}}{{/returnType}}{{^returnType}}{}{{/returnType}}> {
+    return this.{{nickname}}WithHttpInfo({{#parameters}}{{paramName}}{{#hasMore}}, {{/hasMore}}{{/parameters}})
+      .then((response: any) => {
+        if (response.status === 204) {
+          return undefined;
+        }
+{{^isResponseFile}}
+        return response.json || undefined;
+{{/isResponseFile}}
+    });
+  }
+{{/contents}}
+{{/operation}}
+{{#operation}}
+{{#contents}}
+
+  public async {{nickname}}WithHttpInfo({{#parameters}}{{paramName}}{{^required}}?{{/required}}: {{{dataType}}}{{#hasMore}}, {{/hasMore}}{{/parameters}}): Promise<ResponseWithHttpInfo<{{#returnType}}{{{returnType}}}{{#isResponseTypeFile}}|undefined{{/isResponseTypeFile}}{{/returnType}}{{^returnType}}{}{{/returnType}}>> {
+{{#parameters}}
+{{#required}}
+    {{#isConstEnumParam}}
+    let {{paramName}} = {{{dataType}}};
+    {{/isConstEnumParam}}
+    {{^isConstEnumParam}}
+    if ({{paramName}} === null || {{paramName}} === undefined) {
+      throw new Error("Required parameter {{paramName}} was null or undefined when calling {{nickname}}.");
+    }
+    {{/isConstEnumParam}}
+{{/required}}
+{{/parameters}}
+{{#hasQueryParams}}
+
+    const queryParameters: any = {};
+{{#queryParams}}
+    {{#isListContainer}}
+    if ({{paramName}}) {
+    {{#isCollectionFormatMulti}}
+      {{paramName}}.forEach((element) => {
+        queryParameters["{{baseName}}"] = element as any;
+      })
+    {{/isCollectionFormatMulti}}
+    {{^isCollectionFormatMulti}}
+      queryParameters["{{baseName}}"] = {{paramName}}.join(COLLECTION_FORMATS["{{collectionFormat}}"]);
+    {{/isCollectionFormatMulti}}
+    }
+    {{/isListContainer}}
+    {{^isListContainer}}
+    if ({{paramName}} !== undefined && {{paramName}} !== null) {
+    {{#isDateTime}}
+      queryParameters["{{baseName}}"] = {{paramName}}.toISOString() as any;
+    {{/isDateTime}}
+    {{^isDateTime}}
+      queryParameters["{{baseName}}"] = {{paramName}} as any;
+    {{/isDateTime}}
+    }
+    {{/isListContainer}}
+{{/queryParams}}
+{{/hasQueryParams}}
+
+    const headers = { ...this.configuration?.headers };
+  {{#authMethods}}
+
+    {{#isApiKey}}
+    {{#isKeyInHeader}}
+    if (this.configuration?.apiKeys && this.configuration?.apiKeys["{{keyParamName}}"]) {
+      headers["{{keyParamName}}"] = this.configuration?.apiKeys["{{keyParamName}}"];
+    }
+    {{/isKeyInHeader}}
+    {{#isKeyInQuery}}
+    if (this.configuration?.apiKeys && this.configuration?.apiKeys["{{keyParamName}}"]) {
+      queryParameters["{{keyParamName}}"] = this.configuration?.apiKeys["{{keyParamName}}"];
+    }
+    {{/isKeyInQuery}}
+    {{/isApiKey}}
+    {{#isBasic}}
+    if (this.configuration?.username || this.configuration?.password) {
+      headers["Authorization"] = "Basic " + btoa(this.configuration?.username + ":" + this.configuration?.password);
+    }
+    {{/isBasic}}
+    {{#isOAuth}}
+    if (this.configuration?.accessToken) {
+      const accessToken = typeof this.configuration?.accessToken === "function"
+        ? await this.configuration?.accessToken()
+        : this.configuration?.accessToken;
+      headers["Authorization"] = "Bearer " + accessToken;
+    }
+    {{/isOAuth}}
+  {{/authMethods}}
+{{#headerParams}}
+
+    {{#isListContainer}}
+    if ({{paramName}}) {
+      headers["{{baseName}}"] = {{paramName}}.join(COLLECTION_FORMATS["{{collectionFormat}}"]);
+    }
+    {{/isListContainer}}
+    {{^isListContainer}}
+    if ({{paramName}} !== undefined && {{paramName}} !== null) {
+      headers["{{baseName}}"] = String({{paramName}});
+    }
+    {{/isListContainer}}
+{{/headerParams}}
+
+    const httpHeaderAccepts: string[] = [
+    {{#produces}}
+      "{{{mediaType}}}"{{#hasMore}},{{/hasMore}}
+    {{/produces}}
+    ];
+    const httpHeaderAcceptSelected: string | undefined = selectHeader(httpHeaderAccepts);
+    if (httpHeaderAcceptSelected !== undefined) {
+      headers["Accept"] = httpHeaderAcceptSelected;
+    }
+{{#if bodyParam}}
+    const consumes: string[] = [
+    {{#consumes}}
+      "{{{mediaType}}}"{{#hasMore}},{{/hasMore}}
+    {{/consumes}}
+    ];
+
+{{/if}}
+{{#bodyParam}}
+    const httpContentTypeSelected: string | undefined = selectHeader(consumes);
+    if (httpContentTypeSelected !== undefined) {
+      headers["Content-Type"] ??= httpContentTypeSelected;
+    }
+{{/bodyParam}}
+    let options: AxiosRequestConfig = {
+      method: "{{httpMethod}}",
+      url: `${this.basePath}{{{path}}}`,
+      headers,
+    {{#bodyParam}}
+      data: {{paramName}} == null ?
+        "" :
+        (
+          typeof {{paramName}} as unknown === 'string' ||
+          {{ paramName }} as unknown instanceof String ||
+          {{ paramName }} as unknown instanceof Buffer ||
+          {{ paramName }} as unknown instanceof Stream
+        ) ?
+          {{paramName}} :
+          JSON.stringify({{paramName}}),
+    {{/bodyParam}}
+    {{#hasQueryParams}}
+      params: queryParameters,
+    {{/hasQueryParams}}
+      ...(this.configuration?.timeoutMs ? { timeout: this.configuration?.timeoutMs } : {})
+    };
+
+  {{#authMethods}}
+    {{#sigV4}}
+    if (this.configuration?.getAwsSigv4Credentials) {
+      options = await signRequest(options, await this.configuration?.getAwsSigv4Credentials(), `${this.signingBasePath}{{{path}}}`);
+    }
+    {{/sigV4}}
+    {{#customSignature}}
+    if (this.configuration?.signRequest) {
+      options = await this.configuration?.signRequest(options);
+    }
+    {{/customSignature}}
+  {{/authMethods}}
+
+    return await this.axiosClient.request(options).then((res) => {
+      let json;
+      try {
+        json = res.data;
+      } catch (e) {
+        json = undefined;
+      }
+      return {
+        status: res.status,
+        body: res.data,
+        json: json as {{#returnType}}{{{returnType}}}{{#isResponseTypeFile}}|undefined{{/isResponseTypeFile}}{{/returnType}}{{^returnType}}{}{{/returnType}},
+        headers: res.headers
+      };
+    }).catch((err: any) => {
+      throw err;
+    });
+  }
+{{/contents}}
+{{/operation}}
+}
+{{/operations}}
+
+function selectHeader(contentTypes: any) {
+  if (contentTypes && contentTypes.length > 0) {
+    return contentTypes[0];
+  } else {
+    return undefined;
+  }
+}

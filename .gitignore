@@ -1,0 +1,10 @@
+.DS_store
+.idea
+*.iml
+dependency-reduced-pom.xml
+npm/jre
+npm/lib
+node_modules
+cdk.out
+.npmrc
+.vscode

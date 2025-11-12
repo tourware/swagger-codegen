@@ -1,0 +1,35 @@
+{
+  "name": "swagger-codegen",
+  "description": "Swagger & OpenAPI code generator",
+  "version": "7.0.1",
+  "license": "UNLICENSED",
+  "directories": {
+    "bin": "bin"
+  },
+  "files": [
+    "bin/**/*",
+    "npm/*.js",
+    "target/swagger-codegen-[0-9]*.jar",
+    "pom.xml"
+  ],
+  "scripts": {
+    "build": "mvn -q clean package",
+    "postinstall": "node npm/install.js",
+    "test": "mvn test",
+    "version": "npm/bump-version.sh",
+    "version:get": "npx -c 'echo \"$npm_package_version\"'"
+  },
+  "dependencies": {
+    "async-retry": "1.3.3",
+    "axios": "1.6.7",
+    "child_process": "1.0.2",
+    "fast-xml-parser": "4.3.3",
+    "njre": "0.3.0"
+  },
+  "devDependencies": {
+    "conventional-changelog-cli": "2.2.2"
+  },
+  "peerDependencies": {
+    "aws4": "^1.10.0"
+  }
+}

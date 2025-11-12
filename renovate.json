@@ -1,0 +1,20 @@
+{
+  "extends": ["config:base"],
+  "timezone": "Europe/Helsinki",
+  "schedule": "after 6am and before 7am",
+  "updateNotScheduled": false,
+  "ignoreDeps": ["node", "npm"],
+  "maven": { "enabled": true },
+  "major": {
+    "enabled": false
+  },
+  "packageRules": [
+    {
+      "packagePatterns": ["*"],
+      "minor": {
+        "groupName": "all non-major dependencies",
+        "groupSlug": "all-minor-patch"
+      }
+    }
+  ]
+}
